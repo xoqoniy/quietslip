@@ -1,0 +1,19 @@
+{
+  "name": "quietslip",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Confidential contractor payroll and selective-disclosure proof-of-income receipts on BNB Chain using AnomaPay",
+  "scripts": {
+    "test": "node --test test/quietslip.test.mjs",
+    "build:web": "node scripts/build-web-bundle.mjs",
+    "demo:cli": "node scripts/demo-payroll.mjs"
+  },
+  "dependencies": {
+    "@anomaorg/anoma-app-sdk": "^2.0.1",
+    "@anomaorg/arm-bindings": "^2.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
