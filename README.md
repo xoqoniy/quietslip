@@ -5,6 +5,7 @@
 Confidential contractor payroll and selective-disclosure proof-of-income receipts for remote teams on BNB Chain, powered by `@anomaorg/anoma-app-sdk` (v2.0.1) and `@anomaorg/arm-bindings` (v2.0.0).
 
 - **Live Public App (GitHub Pages):** https://xoqoniy.github.io/quietslip/
+- **Demo Video (1m 48s live walkthrough):** https://youtu.be/6-Qb4Y_gIoU
 
 ## Who it is for
 
