@@ -30,12 +30,20 @@ Remote software agencies, Web3 studios, and global freelance teams (5 to 50 peop
 
 A 15-person remote agency pays **$71.50/month** on QuietSlip vs. **$735/month** on Deel ($49/contractor/month), saving **$663.50/month ($7,962/year)**.
 
-## How to run locally
+## How to run locally (Web & CLI)
 
 ```sh
 npm install
 npm test
 npm run build:web
+
+# Run a real CSV payroll batch from the terminal
+node scripts/quietslip-cli.mjs batch examples/payroll.csv --employer "Danube Labs Ltd." --period 2026-12
+
+# Verify an individual contractor payslip from the terminal
+node scripts/quietslip-cli.mjs verify out/elena-k-payslip.json
 ```
+
+In the web app (`https://xoqoniy.github.io/quietslip/`), employers can import any `payroll.csv`, see the side-by-side **Public BscScan Leak vs. QuietSlip + AnomaPay** diff, export printable **Official Proof-of-Income PDF Payslips**, and share **1-click Landlord Verify Links** (`#verify=...`) that verify income automatically with zero JSON copy-pasting.
 
 All 7 unit tests run against the real `@anomaorg/anoma-app-sdk` v2.0.1 WebAssembly binary, verifying keyring generation, Pay Address validation, 4-contractor shielded payroll batching (confirming zero coworker salary exposure), valid receipt verification, forged salary rejection, tampered batch root rejection, and B2B pricing calculations.

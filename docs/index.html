@@ -174,10 +174,20 @@
     .alert-body { color: var(--ink-2); margin-top: 4px; }
 
     .receipt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
-    .mini-slip { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .mini-slip { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; }
     .mini-slip h4 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
     .mini-slip .role { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
     .mini-slip .amt { font-family: var(--serif); font-size: 26px; font-weight: 500; margin-bottom: 10px; }
+    .mini-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .diff-box {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;
+    }
+    @media (max-width: 780px) { .diff-box { grid-template-columns: 1fr; } }
+    .diff-pane { border-radius: 8px; padding: 16px; border: 1px solid var(--border); font-size: 13px; }
+    .diff-pane.leak { background: var(--bad-bg); border-color: var(--bad-border); }
+    .diff-pane.safe { background: var(--ok-bg); border-color: var(--ok-border); }
+    .diff-pane h5 { margin: 0 0 8px; font-size: 13.5px; font-weight: 500; }
+    .diff-pane pre { margin: 0; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; color: var(--ink-2); }
 
     /* Business Model & Savings Calculator */
     .biz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
@@ -335,6 +345,11 @@
             <label style="font-size:13.5px; color:var(--muted);">Period <input id="empPeriod" type="text" value="2026-12" style="width:100px; margin-left:6px;" /></label>
             <button class="btn btn-primary btn-sm" id="runPayrollBtn">Generate AnomaPay Addresses &amp; Issue Shielded Batch</button>
             <button class="btn btn-secondary btn-sm" id="addRowBtn">+ Add contractor</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              Import payroll.csv
+              <input id="csvInput" type="file" accept=".csv,text/csv" style="display:none;" />
+            </label>
+            <button class="btn btn-secondary btn-sm" id="dlCsvBtn">Sample CSV</button>
           </div>
 
           <table class="roster-table">
@@ -350,6 +365,7 @@
           </table>
 
           <div class="alert" id="batchAlert"></div>
+          <div id="bscDiffWrap"></div>
           <div class="receipt-grid" id="receiptGrid"></div>
         </div>
 
@@ -499,6 +515,51 @@
       el.innerHTML = `<div class="alert-title">${title}</div><div class="alert-body">${body}</div>`;
     }
 
+    function openPrintablePayslip(rc) {
+      const verifyUrl = buildVerifyUrl(rc);
+      const win = window.open('', '_blank', 'width=760,height=860');
+      if (!win) return;
+      win.document.write(`<!DOCTYPE html><html><head><title>QuietSlip Payslip - ${rc.contractorName} (${rc.period})</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #1c1917; max-width: 680px; margin: 40px auto; padding: 0 24px; line-height: 1.55; }
+          .head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1c1917; padding-bottom: 16px; margin-bottom: 24px; }
+          h1 { margin: 0; font-size: 26px; font-weight: 600; }
+          .amt { font-size: 38px; font-weight: 600; margin: 16px 0 4px; }
+          table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14px; }
+          td { padding: 10px 0; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
+          td:first-child { color: #57534e; width: 38%; }
+          .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
+          .box { background: #f7f5f0; border: 1px solid #d6d3d1; border-radius: 8px; padding: 16px; font-size: 13px; margin-top: 20px; }
+          @media print { .no-print { display: none; } }
+        </style></head><body>
+        <div class="head"><div><h1>Official Proof-of-Income Payslip</h1><div style="color:#57534e;font-size:14px;">Issued via QuietSlip + AnomaPay (BNB Smart Chain)</div></div><div class="mono">${rc.period}</div></div>
+        <div class="amt">$${Number(rc.amountUsd).toLocaleString()} ${rc.asset}</div>
+        <div style="color:#57534e;">Net contractor payout · Selective-disclosure verified (0 coworker salaries exposed)</div>
+        <table>
+          <tr><td>Employer</td><td><strong>${rc.employerName}</strong></td></tr>
+          <tr><td>Contractor</td><td><strong>${rc.contractorName}</strong> (${rc.contractorRole})</td></tr>
+          <tr><td>Pay Period</td><td>${rc.period}</td></tr>
+          <tr><td>Settlement Network</td><td>${rc.chain} via AnomaPay</td></tr>
+          <tr><td>AnomaPay Pay Address</td><td class="mono">${rc.payAddress}</td></tr>
+          <tr><td>Leaf Commitment (SHA-256)</td><td class="mono">${rc.leafCommitment}</td></tr>
+          <tr><td>Employer Batch Root</td><td class="mono">${rc.batchRoot}</td></tr>
+        </table>
+        <div class="box">
+          <strong>For landlords, banks, and tax accountants:</strong><br/>
+          Verify this payslip cryptographically in 1 click (zero wallet history or coworker salaries exposed):<br/>
+          <div class="mono" style="margin-top:8px;">${verifyUrl}</div>
+        </div>
+        <div class="no-print" style="margin-top:24px;"><button onclick="window.print()" style="padding:10px 18px;background:#9a3412;color:#fff;border:none;border-radius:6px;font-size:14px;cursor:pointer;">Print / Save as PDF</button></div>
+      </body></html>`);
+      win.document.close();
+    }
+
+    function buildVerifyUrl(rc) {
+      const json = JSON.stringify(rc);
+      const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return `${location.origin}${location.pathname}#verify=${b64}`;
+    }
+
     async function runBatch() {
       const btn = $('runPayrollBtn');
       btn.disabled = true;
@@ -522,20 +583,41 @@
           `Shielded payroll batch ready: $${lastBatch.totalUsd.toLocaleString()} USDT across ${lastBatch.contractorCount} contractors`,
           `Opaque batch root: <code>${lastBatch.batchRoot.slice(0, 24)}...</code> &middot; Coworker salaries visible on BscScan: <b>0</b>.`
         );
+        const publicLines = lastBatch.receipts
+          .map((rc) => `transfer(${rc.contractorName.padEnd(10)} -> $${rc.amountUsd.toLocaleString()} USDT)  [PUBLIC LEAK]`)
+          .join('\n');
+        $('bscDiffWrap').innerHTML = `
+          <div class="diff-box">
+            <div class="diff-pane leak">
+              <h5 style="color:var(--bad);">What BscScan shows with normal USDT payroll</h5>
+              <pre>${publicLines}\nTotal agency burn exposed: $${lastBatch.totalUsd.toLocaleString()}/mo</pre>
+            </div>
+            <div class="diff-pane safe">
+              <h5 style="color:var(--ok);">What BscScan sees with QuietSlip + AnomaPay</h5>
+              <pre>batchRoot: ${lastBatch.batchRoot.slice(0, 32)}...\nshieldedPayAddresses: ${lastBatch.contractorCount} (verified via WASM)\ncoworkerSalariesExposed: 0\nindividualProofsIssued: ${lastBatch.contractorCount} selective-disclosure slips</pre>
+            </div>
+          </div>
+        `;
         $('receiptGrid').innerHTML = lastBatch.receipts
           .map(
             (rc, idx) => `
           <div class="mini-slip">
-            <h4>${rc.contractorName}</h4>
-            <div class="role">${rc.contractorRole}</div>
-            <div class="amt">$${rc.amountUsd.toLocaleString()} <span style="font-family:var(--sans);font-size:13px;color:var(--muted);">USDT</span></div>
-            <div class="mono" style="font-size:11.5px;color:var(--muted);margin-bottom:12px;">leaf ${rc.leafCommitment.slice(0, 16)}...</div>
-            <button class="btn btn-secondary btn-sm" data-verify-idx="${idx}">Send to Landlord Verifier</button>
+            <div>
+              <h4>${rc.contractorName}</h4>
+              <div class="role">${rc.contractorRole}</div>
+              <div class="amt">$${rc.amountUsd.toLocaleString()} <span style="font-family:var(--sans);font-size:13px;color:var(--muted);">USDT</span></div>
+              <div class="mono" style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">leaf ${rc.leafCommitment.slice(0, 16)}...</div>
+            </div>
+            <div class="mini-actions">
+              <button class="btn btn-primary btn-sm" data-verify-idx="${idx}">Verify</button>
+              <button class="btn btn-secondary btn-sm" data-pdf-idx="${idx}">PDF Payslip</button>
+              <button class="btn btn-secondary btn-sm" data-link-idx="${idx}">Copy Verify Link</button>
+            </div>
           </div>
         `
           )
           .join('');
-        $('receiptGrid').querySelectorAll('button').forEach((b) => {
+        $('receiptGrid').querySelectorAll('[data-verify-idx]').forEach((b) => {
           b.addEventListener('click', () => {
             const rc = lastBatch.receipts[Number(b.dataset.verifyIdx)];
             $('receiptInput').value = JSON.stringify(rc, null, 2);
@@ -543,7 +625,17 @@
             verifyCurrentReceipt();
           });
         });
-        // Pre-fill verifier with Elena's receipt
+        $('receiptGrid').querySelectorAll('[data-pdf-idx]').forEach((b) => {
+          b.addEventListener('click', () => openPrintablePayslip(lastBatch.receipts[Number(b.dataset.pdfIdx)]));
+        });
+        $('receiptGrid').querySelectorAll('[data-link-idx]').forEach((b) => {
+          b.addEventListener('click', (e) => {
+            const url = buildVerifyUrl(lastBatch.receipts[Number(b.dataset.linkIdx)]);
+            navigator.clipboard.writeText(url);
+            e.target.textContent = 'Link copied';
+            setTimeout(() => (e.target.textContent = 'Copy Verify Link'), 1600);
+          });
+        });
         $('receiptInput').value = JSON.stringify(lastBatch.receipts[0], null, 2);
       } catch (err) {
         showAlert('batchAlert', false, 'Payroll validation failed', err.message);
@@ -600,6 +692,30 @@
       roster.push({ name: `Contractor ${roster.length + 1}`, role: 'Engineer', amountUsd: 3500, payAddress: '' });
       renderRoster();
     });
+    $('dlCsvBtn').addEventListener('click', () => {
+      const csv = 'name,role,amountUsd,payAddress\n' + roster.map((r) => `${r.name},${r.role},${r.amountUsd},${r.payAddress}`).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'payroll.csv';
+      a.click();
+    });
+    $('csvInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.trim().split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return;
+      roster.length = 0;
+      for (const line of lines.slice(1)) {
+        const [name, role, amountUsd, payAddress] = line.split(',').map((c) => (c || '').trim());
+        if (name && Number(amountUsd) > 0) {
+          roster.push({ name, role: role || 'Contractor', amountUsd: Number(amountUsd), payAddress: payAddress || '' });
+        }
+      }
+      renderRoster();
+      showAlert('batchAlert', true, `Imported ${roster.length} contractors from ${file.name}`, 'Click "Generate AnomaPay Addresses & Issue Shielded Batch" to process.');
+    });
     $('genKeyringBtn').addEventListener('click', async () => {
       const id = await createContractorIdentity({ name: $('newCName').value || 'Contractor', role: $('newCRole').value || 'Engineer' });
       showAlert(
@@ -628,9 +744,22 @@
     updatePricing(15);
 
     ensureAnomaSdk()
-      .then(() => {
+      .then(async () => {
         $('sdkDot').classList.add('ready');
         $('sdkText').textContent = 'AnomaPay WASM v2.0.1 ready';
+        // Support 1-click Landlord Verification URL (#verify=<base64url>)
+        if (location.hash.startsWith('#verify=')) {
+          try {
+            const b64 = location.hash.slice('#verify='.length).replace(/-/g, '+').replace(/_/g, '/');
+            const json = decodeURIComponent(escape(atob(b64)));
+            $('receiptInput').value = JSON.stringify(JSON.parse(json), null, 2);
+            switchTab('verifier');
+            document.getElementById('workbench').scrollIntoView();
+            await verifyCurrentReceipt();
+          } catch (e) {
+            console.error(e);
+          }
+        }
       })
       .catch((err) => {
         $('sdkText').textContent = 'WASM load error';
